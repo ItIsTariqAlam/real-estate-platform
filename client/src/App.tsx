@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from "react";
 
 interface Property {
@@ -99,7 +99,7 @@ const styles = `
   }
 
   .section-heading p {
-    color: #64748b;
+    color: #5b6678;
     margin: 0;
   }
 
@@ -214,7 +214,8 @@ const styles = `
 
   .property-image {
     width: 100%;
-    height: 220px;
+    aspect-ratio: 16 / 9;
+    height: auto;
     object-fit: cover;
     display: block;
     background: #e2e8f0;
@@ -413,6 +414,28 @@ const styles = `
   }
 `;
 
+// Property image with automatic fallback
+function PropertyImage({ property }: { property: Property }) {
+  const [imgSrc, setImgSrc] = useState(property.imageUrl);
+
+  const fallbackImage =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='450' viewBox='0 0 800 450'%3E%3Crect fill='%23e2e8f0' width='800' height='450'/%3E%3Ctext fill='%23475569' font-family='sans-serif' font-size='24' x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle'%3EProperty Photo Unavailable%3C/text%3E%3C/svg%3E";
+
+  return (
+    <img
+      className="property-image"
+      src={imgSrc}
+      alt={property.imageAlt}
+      loading="lazy"
+      onError={() => {
+        if (imgSrc !== fallbackImage) {
+          setImgSrc(fallbackImage);
+        }
+      }}
+    />
+  );
+}
+
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -569,6 +592,7 @@ function PropertyListings() {
   const [sponsor, setSponsor] = useState<Sponsor | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   // Initialize filters from the URL
   const [minPrice, setMinPrice] = useState(
@@ -663,7 +687,7 @@ function PropertyListings() {
       });
 
     return () => controller.abort();
-  }, [debouncedMinPrice, propertyType]);
+  }, [debouncedMinPrice, propertyType, retryCount]);
 
   // Fetch sponsor information
   useEffect(() => {
@@ -791,9 +815,24 @@ function PropertyListings() {
         )}
 
         {error && (
-          <div className="message error" role="alert">
-            <h3>Something went wrong</h3>
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="message error"
+          >
+            <h3>Service Temporarily Unavailable</h3>
+
             <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={() =>
+                setRetryCount((count) => count + 1)
+              }
+              className="eligibility-button"
+            >
+              Retry Connection
+            </button>
           </div>
         )}
 
@@ -820,12 +859,7 @@ function PropertyListings() {
                     className="property-card"
                     key={property.id}
                   >
-                    <img
-                      className="property-image"
-                      src={property.imageUrl}
-                      alt={property.imageAlt}
-                      loading="lazy"
-                    />
+                    <PropertyImage property={property} />
 
                     <div className="property-content">
                       <button
@@ -835,13 +869,9 @@ function PropertyListings() {
                           toggleFavorite(property.id)
                         }
                         aria-pressed={isFavorite}
-                        aria-label={
-                          isFavorite
-                            ? `Remove ${property.title} from favorites`
-                            : `Add ${property.title} to favorites`
-                        }
+                        aria-label={isFavorite ? `Saved. Remove ${property.title} from favorites` : `Save ${property.title} to favorites`}
                       >
-                        {isFavorite ? "♥ Saved" : "♡ Save"}
+                        {isFavorite ? "Saved" : "Save"}
                       </button>
 
                       <span className="property-type">
@@ -895,3 +925,8 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
