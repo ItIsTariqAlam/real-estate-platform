@@ -1,5 +1,4 @@
-name: Frontend CI
-
+﻿name: Go-To-Market Quality Gate
 on:
   push:
     branches: [main]
@@ -7,17 +6,44 @@ on:
     branches: [main]
 
 jobs:
-  client:
-    name: Test and Build Frontend
+  build-and-audit:
+    name: build-and-audit
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: client
-
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Create CI environment
+        run: |
+          cat > .env <<EOF
+          POSTGRES_USER=realestate
+          POSTGRES_PASSWORD=ci_test_password
+          POSTGRES_DB=realestate
+          POSTGRES_PORT=5432
+          DATABASE_URL=postgresql://realestate:ci_test_password@db:5432/realestate
+          PORT=5000
+          CLIENT_PORT=80
+          FRONTEND_URL=http://localhost
+          ADMIN_API_KEY=ci_test_admin_key
+          EOF
+          cp .env .env.production
+
+      - name: Build and start production Docker stack
+        run: docker compose -f docker-compose.prod.yml up --build -d
+
+      - name: Wait for API health
+        run: |
+          for i in {1..30}; do
+            if curl --fail http://localhost:5000/health; then
+              exit 0
+            fi
+            echo "Waiting for API..."
+            sleep 5
+          done
+          echo "API failed to become healthy"
+          docker compose -f docker-compose.prod.yml logs
+          exit 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -26,11 +52,18 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
+        working-directory: client
         run: npm ci
 
-      - name: Run automated tests
-        run: npm run test:run
+      - name: Install Playwright Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
 
-      - name: Build production frontend
-        run: npm run build
+      - name: Run accessibility and keyboard tests
+        working-directory: client
+        run: npx playwright test
+
+      - name: Tear down production stack
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v
