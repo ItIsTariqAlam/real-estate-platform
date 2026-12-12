@@ -185,3 +185,11 @@ The GitHub Actions quality gate runs automated checks for the application. The p
 - Filter control announcements: PASS
 - Favorite button accessible names and pressed states: PASS
 - Keyboard navigation with Narrator: PASS
+
+## 16. Staging Deployment Status
+- Local Docker production stack: VERIFIED
+- API health and database connectivity: PASS
+- Frontend HTTP response: PASS (200 OK)
+- PostgreSQL and Redis container health: PASS
+- Public cloud staging URL: NOT DEPLOYED (no paid hosting provisioned)
+- Cloud deployment and recovery instructions: DOCUMENTED in RUNBOOK.md
