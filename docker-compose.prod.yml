@@ -1,0 +1,81 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: real_estate_postgres_prod
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./server/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - production-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: real_estate_redis_prod
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_prod_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - production-net
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: real_estate_api_prod
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: ${DATABASE_URL}
+      FRONTEND_URL: ${FRONTEND_URL}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - production-net
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: real_estate_client_prod
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    depends_on:
+      - api
+    networks:
+      - production-net
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
+
+networks:
+  production-net:
+    driver: bridge

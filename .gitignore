@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+
+.env
+.env.*
+!.env.example
+
+pgdata/
+npm-debug.log*
+.DS_Store
+marketing/phase2-prospects.csv
+client/src/App.backup.tsx
