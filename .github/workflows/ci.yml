@@ -62,8 +62,9 @@ jobs:
 
       - name: Run accessibility and keyboard tests
         working-directory: client
-        run: npx playwright test
+        run: npx playwright test --config=playwright.config.ts --workers=1
 
       - name: Tear down production stack
         if: always()
         run: docker compose -f docker-compose.prod.yml down -v
+
