@@ -1,4 +1,4 @@
-﻿name: Go-To-Market Quality Gate
+name: Go-To-Market Quality Gate
 on:
   push:
     branches: [main]
@@ -56,6 +56,10 @@ jobs:
         working-directory: client
         run: npm ci
 
+      - name: Run ESLint
+        working-directory: ./client
+        run: npm run lint
+
       - name: Install Playwright Chromium
         working-directory: client
         run: npx playwright install --with-deps chromium
@@ -67,4 +71,3 @@ jobs:
       - name: Tear down production stack
         if: always()
         run: docker compose -f docker-compose.prod.yml down -v
-

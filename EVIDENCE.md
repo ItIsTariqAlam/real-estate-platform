@@ -104,8 +104,77 @@ Services include:
 - The administrative synchronization endpoint is not fully implemented.
 - Lighthouse SEO recommendations may require further improvements.
 
-## 9. Summary
 
-The project successfully implements its core real estate platform functionality, automated frontend testing, accessibility checks, production compilation, and Lighthouse auditing.
+## 9. Continuous Integration
 
-Further work includes continuous integration configuration and final production deployment verification.
+GitHub Actions was configured to automatically run frontend checks whenever changes are pushed to the main branch or a pull request targets main.
+
+The workflow performs:
+- Dependency installation using npm ci.
+- Automated frontend tests using Vitest.
+- Production frontend build using TypeScript and Vite.
+
+Result:
+- GitHub Actions workflow: Successful
+- Workflow run: Frontend CI #1
+- Branch: main
+
+## 10. Summary
+
+The project successfully implements its core functionality, automated testing, accessibility checks, production compilation, Lighthouse auditing, and GitHub Actions continuous integration.
+## 11. Go-To-Market Chaos Drill Evidence
+
+### Database Disconnection and Recovery
+
+Test procedure: PostgreSQL was temporarily stopped using Docker Compose. The API health endpoint was queried during the outage. PostgreSQL was then restarted.
+
+Observed results:
+- PostgreSQL container stopped successfully.
+- API health endpoint returned HTTP 503 during the database outage.
+- PostgreSQL restarted successfully and returned to healthy status.
+- API health endpoint subsequently returned HTTP 200 with status healthy and database connected.
+
+Result: PASS — the API detected the database outage and recovered after PostgreSQL restarted.
+
+### Broken Property Image Fallback
+
+A Playwright test was added to simulate a missing property image by changing its image URL to a nonexistent resource. The test verifies that the application replaces the failed image with its SVG fallback.
+
+Result: PASS — confirmed by the Playwright test run.
+
+### Accessibility and Keyboard Navigation
+
+Automated accessibility verification uses Playwright and axe-core with WCAG 2.1 Level A and AA rules. A separate keyboard navigation test verifies the expected tab order for interactive elements.
+
+Results:
+- WCAG 2.1 A/AA automated accessibility scan: PASS.
+- Keyboard navigation test: PASS.
+- Manual screen-reader verification: PENDING.
+
+Note: Automated accessibility scans and keyboard tests do not replace testing with an actual screen reader. Record manual screen-reader results after completing that verification.
+
+## 12. Go-To-Market CI Pipeline
+
+The GitHub Actions quality gate runs automated checks for the application. The production Docker environment and Playwright accessibility tests are used for validation. The latest confirmed accessibility fixes resolved the previously identified color-contrast and favorite-button accessible-name issues.
+
+## 13. Production Docker Smoke Test
+
+- PostgreSQL container health: PASS
+- Redis container health: PASS
+- API health endpoint: PASS (healthy; database connected)
+- Frontend HTTP response: PASS (200 OK)
+- API container non-root identity: PASS (node)
+- BullMQ worker startup: PASS
+- External RESO synchronization: NOT VERIFIED (request failed after retries)
+
+
+## 14. Database Backup and Restore Validation
+- Production database backup creation: PASS
+- Backup file encoding and integrity: PASS
+- Backup size: 3,779 bytes
+- Restore into separate temporary PostgreSQL database: PASS
+- Restored properties table: 3 records
+- Restored sponsors table: 1 record
+- Restored table verification: PASS
+- Temporary database and restore files cleanup: PASS
+- Production database modified during validation: NO

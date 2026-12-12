@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 
 import express, { Request, Response } from 'express';
@@ -7,6 +6,8 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { Pool } from 'pg';
 import { timingSafeEqual } from 'crypto';
+
+import { syncQueue, startSyncWorker } from './ingestion/syncWorker';
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -22,7 +23,7 @@ app.use(helmet());
 // ==========================================
 
 const allowedOrigin =
-  process.env.FRONTEND_URL || 'http://localhost';
+  process.env.FRONTEND_URL || 'http://localhost:3000';
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -120,7 +121,7 @@ app.get('/api/properties', async (req: Request, res: Response) => {
         parsed > 100000000
       ) {
         return res.status(400).json({
-          error: 'minPrice must be an integer between 0 and 100000000.'
+          error: 'Invalid minPrice parameter.'
         });
       }
 
@@ -270,7 +271,7 @@ function validateAdminKey(req: Request): boolean {
 app.post(
   '/api/admin/trigger-sync',
   strictLimiter,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
 
     if (!validateAdminKey(req)) {
       return res.status(401).json({
@@ -278,9 +279,24 @@ app.post(
       });
     }
 
-    return res.status(501).json({
-      error: 'Synchronization logic has not been implemented yet.'
-    });
+    try {
+      const job = await syncQueue.add('reso-sync', {
+        requestedAt: new Date().toISOString(),
+      });
+
+      return res.status(202).json({
+        message: 'Synchronization job queued.',
+        jobId: job.id,
+        status: 'queued',
+      });
+
+    } catch (error) {
+      console.error('Unable to queue synchronization job:', error);
+
+      return res.status(503).json({
+        error: 'Synchronization service is temporarily unavailable.'
+      });
+    }
   }
 );
 
@@ -288,6 +304,31 @@ app.post(
 // SERVER STARTUP
 // ==========================================
 
+const syncWorker = startSyncWorker();
+
 app.listen(port, '0.0.0.0', () => {
   console.log(`API server listening on port ${port}`);
 });
+
+// ==========================================
+// GRACEFUL SHUTDOWN
+// ==========================================
+
+async function shutdown() {
+  console.log('Shutting down API server...');
+
+  try {
+    await syncWorker.close();
+    await syncQueue.close();
+    await pool.end();
+
+    console.log('API shutdown completed.');
+    process.exit(0);
+  } catch (error) {
+    console.error('Error during shutdown:', error);
+    process.exit(1);
+  }
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

@@ -1,4 +1,4 @@
-﻿
+
 import { useEffect, useState } from "react";
 
 interface Property {
@@ -659,9 +659,6 @@ function PropertyListings() {
 
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-
     fetch(
       `http://localhost:5000/api/properties?${params.toString()}`,
       { signal: controller.signal }
@@ -925,8 +922,3 @@ function App() {
 }
 
 export default App;
-
-
-
-
-

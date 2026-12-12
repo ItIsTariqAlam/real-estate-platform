@@ -1,4 +1,4 @@
-﻿import { test, expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('RealEstate accessibility verification', () => {
@@ -35,3 +35,15 @@ test.describe('RealEstate accessibility verification', () => {
     await expect(favoriteButton).toBeFocused();
   });
 });
+
+  test('Broken property images display the fallback image', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('article.property-card').first()).toBeVisible({ timeout: 30000 });
+    const image = page.locator('article.property-card img.property-image').first();
+    await expect(image).toBeVisible();
+    await image.evaluate((element) => {
+      (element as HTMLImageElement).src = '/chaos-drill-missing-image.jpg';
+    });
+    await expect(image).toHaveAttribute('src', /^data:image\/svg\+xml/);
+    await expect(image).toBeVisible();
+  });
